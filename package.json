@@ -1,0 +1,10 @@
+{
+  "name": "video-db",
+  "private": true,
+  "description": "Danh sách video chung của kênh KHTV và World Ahead: app web + Apps Script + lệnh db",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "dev": "node test/dev-server.js",
+    "db": "node --env-file-if-exists=.env db.mjs"
+  }
+}
