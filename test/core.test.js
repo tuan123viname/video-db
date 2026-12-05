@@ -47,6 +47,23 @@ test('similar: tìm cả theo slug, bỏ bản đã xoá và chính nó', () => 
   assert.deepEqual(hits.map(h => h.rec.id), ['a1']);
 });
 
+test('similar: từ hiếm nặng hơn từ phổ biến ("AI", "vì sao")', () => {
+  const recs = [
+    { id: 'b1', title: 'Vì sao Nvidia, ông vua GPU, lại đi làm CPU?' },
+    { id: 'b2', title: 'Cuộc chiến chip AI: Amazon tung át chủ bài mới đấu Nvidia' },
+    { id: 'b3', title: 'Vì sao AI cần nhiều điện?' },
+    { id: 'b4', title: 'Vì sao AI hay nói bạn đúng?' },
+    { id: 'b5', title: 'AI có thể tạo ra cả một thế giới?' },
+    { id: 'b6', title: 'Khi AI tự thiết kế bộ não cho chính nó' },
+    // đệm như danh sách thật: "vì sao", "AI" có ở rất nhiều tiêu đề
+    ...['điện thoại', 'máy bay', 'robot', 'trời xanh', 'pin', 'lượng tử', 'Sao Hoả', 'mạng xã hội', 'vệ tinh', 'xe tự lái', 'ngân hàng', 'trường học']
+      .map((x, i) => ({ id: 'f' + i, title: (i % 2 ? 'Vì sao ' : 'AI và ') + x + (i % 3 ? ' của AI' : '') })),
+  ];
+  assert.deepEqual(Core.similar('Nvidia làm CPU cho AI agent', recs).map(h => h.rec.id)[0], 'b1');
+  assert.deepEqual(Core.similar('Vì sao AI', recs), [], 'chỉ toàn từ phổ biến thì không báo');
+  assert.deepEqual(Core.similar('Nvidia', recs), [], 'một từ chung chưa đủ');
+});
+
 test('queue: sửa nhiều lần trước khi gửi thì gộp, giữ base đầu', () => {
   let q = [];
   q = Core.queue(q, { id: 'x', base: 5, title: 'A' });

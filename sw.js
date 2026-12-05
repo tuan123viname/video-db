@@ -1,5 +1,5 @@
 // Cache giao diện để mở được khi mất mạng (danh sách là bản lưu lần trước). Đổi số version khi sửa index.html / core.js.
-const CACHE = 'videodb-v1';
+const CACHE = 'videodb-v2';
 const FILES = ['./', './index.html', './core.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

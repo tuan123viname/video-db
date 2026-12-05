@@ -81,13 +81,40 @@
     const w = dice(new Set(wa), new Set(wb));
     return pa.size && pb.size ? (w + dice(pa, pb)) / 2 : w * 0.75;
   }
+  /**
+   * Độ hiếm của từ trên cả danh sách (IDF): "AI", "vì sao" có ở hàng chục tiêu đề nên nhẹ; "Nvidia", "CPU" hiếm nên nặng.
+   * Trả hàm từ → trọng số.
+   */
+  function rarity(titles) {
+    const df = new Map();
+    for (const t of titles) for (const w of new Set(words(t))) df.set(w, (df.get(w) || 0) + 1);
+    const n = titles.length;
+    const f = w => Math.log((n + 1) / ((df.get(w) || 0) + 0.5));
+    f.enough = 1.5 * Math.log(n + 1); // tổng độ hiếm cỡ "một từ rất hiếm rưỡi" mới đủ bằng chứng (≈ 8 với 188 tiêu đề)
+    return f;
+  }
+  /** 0…1 theo từ hiếm chung: nửa Dice có trọng số, nửa "phần của tiêu đề ngắn hơn nằm trong tiêu đề kia"; cần ≥ 2 từ chung và đủ từ hiếm */
+  function weighted(a, b, idf) {
+    const A = new Set(words(a)), B = new Set(words(b));
+    let s = 0, n = 0;
+    for (const w of A) if (B.has(w)) { s += idf(w); n++; }
+    if (n < 2) return 0;
+    const sum = X => [...X].reduce((t, w) => t + idf(w), 0);
+    const sa = sum(A), sb = sum(B);
+    // nhân với "đủ bằng chứng" (idf.enough), để "Vì sao AI" không khớp mọi "Vì sao AI…"
+    return (((2 * s) / (sa + sb) + s / Math.min(sa, sb)) / 2) * Math.min(1, s / idf.enough);
+  }
   /** video gần trùng tiêu đề (cả hai kênh, mọi trạng thái), giống nhất trước */
   function similar(title, records, o) {
     o = o || {};
     const min = o.min == null ? 0.45 : o.min;
-    return (records || [])
-      .filter(r => !r.deleted && r.id !== o.exceptId)
-      .map(r => ({ rec: r, score: Math.max(similarity(title, r.title), r.slug ? similarity(title, r.slug.replace(/-/g, ' ')) : 0) }))
+    const live = (records || []).filter(r => !r.deleted);
+    const idf = rarity(live.map(r => r.title).concat([title]));
+    // so thường chỉ đủ điểm khi gần y hệt; còn lại dựa vào từ hiếm (tránh "Vì sao AI…" khớp mọi "Vì sao AI…")
+    const score = (a, b) => { const p = similarity(a, b); return Math.max(p >= 0.8 ? p : p * 0.6, weighted(a, b, idf)); };
+    return live
+      .filter(r => r.id !== o.exceptId)
+      .map(r => ({ rec: r, score: Math.max(score(title, r.title), r.slug ? score(title, r.slug.replace(/-/g, ' ')) : 0) }))
       .filter(x => x.score >= min)
       .sort((x, y) => y.score - x.score)
       .slice(0, o.limit || 5);
